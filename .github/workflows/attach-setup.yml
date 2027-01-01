@@ -1,0 +1,24 @@
+# Joins the two parts of the setup file on the draft release, and attaches it only if it is the same file, byte for byte.
+name: Attach the setup file
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.9.0
+      FILE: Khalaya_0.9.0_x64-setup.exe
+      SHA: 0dbae3e6c71b7a9ba9e650c0f5dea7c2dda5520e3ddce51254c499349211d8e0
+    steps:
+      - shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern 'setup.part*'
+          cat setup.part0 setup.part1 > "$FILE"
+          echo "$SHA  $FILE" | sha256sum --check --strict
+          gh release upload "$TAG" "$FILE"
+          gh release delete-asset "$TAG" setup.part0 --yes
+          gh release delete-asset "$TAG" setup.part1 --yes
